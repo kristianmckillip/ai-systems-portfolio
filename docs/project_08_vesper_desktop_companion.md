@@ -1,19 +1,117 @@
-# Project 08 · Vesper Desktop AI Companion
+# Project 08 · Vesper Desktop AI Companion & Hub
 
-**Status:** Working personal application with ongoing development  
-**Platform:** Windows  
-**Core implementation:** C# and Windows Forms  
-**Author:** Kristian McKillip
+**Platform** Windows · C# · Windows Forms companion · WPF/XAML Hub
 
-## Overview
+**November milestone** Everyday Hub approved for personal use on November 29, 2026
 
-Vesper brings an interactive character, conversation, memory, speech, and AI tools into one desktop application. Working versions combine an animated companion and wardrobe with local and cloud model responses, contextual memory, speech playback, and local image generation.
+**Product lead** Kristian McKillip
 
-The engineering work centers on coordinating those systems while keeping context, provider choice, permissions, cancellation, and version identity understandable. Newer changes are developed in isolated candidates while preserving the existing application.
+This update covers November 19–29, 2026, with earlier companion work retained as historical context.
 
-I directed product requirements, companion interaction, feature priorities, and hands-on acceptance testing. AI coding tools assisted with implementation, debugging, and automated tests.
+Vesper evolved from a character-driven Windows AI companion into a modular desktop application ecosystem supporting 12 application destinations and three demonstrated conversational creative workflows.
 
-## Architecture at a glance
+As product lead, I directed application architecture, interaction design, integration priorities, AI-assisted engineering, regression recovery, and release acceptance. AI coding agents supported implementation, debugging, and testing. I retained responsibility for product decisions and determining whether the delivered software met its requirements.
+
+The hardest part of the November release was getting the installed applications to work together reliably. I had delegated day-to-day coordination to an AI assistant called Que. When build identity, testing, and handoffs became difficult to track, I resumed direct project management, gave Astra technical decision authority within a defined scope, and signed off on an identified build after live checks on my workstation.
+
+## From desktop companion to launcher-first Hub
+
+| October 9 companion | November 19–29 Hub development |
+| --- | --- |
+| The Windows Forms companion owned the conversation experience, animated character, memory, model routing, and speech. | A separate WPF/XAML Hub owned navigation, resource gauges, manuals, and launch transitions. Specialized applications kept their own interfaces. |
+| Local LM Studio and cloud OpenRouter provided inference. Context policy governed provider access, and selected tools had scoped approvals. | The Hub gave selected Companion requests a defined handoff into image generation, music playback, or short-form song generation. |
+| Historical runtime logs and source inspections established core behavior. Newer changes were evaluated in isolated candidates. | Acceptance also required checking the installed executable, the actual app window and process, an observable workflow result, and the rollback path. |
+
+I scoped the visual work to Hub-owned surfaces. I wanted a calmer daily interface while preserving the pixel art, humor, and character animations. Classic provides a card-based launcher. Studio presents the same destinations in an illustrated room. Both layouts are part of the approved Everyday release. The route list covers Companion, Image Studio, Music, DakiCraft, DesignCraft, LightCraft, PDFCraft, PhotoCraft, EffectCraft, FilmCraft, VectorCraft, and SoundCraft. The Hub surfaces RAM, GPU, and VRAM readings. KOMA and Speech were outside the redesign scope.
+
+Most routes open standalone applications. Image Studio also needs a service lifecycle. Its managed path identifies the Hub-owned InvokeAI engine, waits for editor readiness, and only offers shutdown for the verified, idle session it owns. The updated Hub pairs with a private Companion installation with its own settings and history. Enrollment binds the installed peers to the workflow mailbox, which carries requests and results across the application boundary.
+
+### November logical product architecture
+
+This diagram illustrates product responsibilities and logical handoffs. It is not a verified process-level dependency graph. Classic and Studio are alternative presentations of the same Hub; the destinations retain their own interfaces. The three labeled creative handoffs represent the demonstrated Companion workflows, not acceptance of every destination's internal functions.[^nov-workflows]
+
+```mermaid
+flowchart LR
+    subgraph Hub["WPF/XAML Hub"]
+        Classic["Classic presentation"] --> Launcher["Shared launcher"]
+        Studio["Studio presentation"] --> Launcher
+        Handoffs["Companion workflow handoffs"]
+    end
+
+    subgraph Destinations["12 application destinations"]
+        Companion["Companion - Windows Forms"]
+        ImageStudio["Image Studio"]
+        Music["Music"]
+        DakiCraft["DakiCraft"]
+        DesignCraft["DesignCraft"]
+        LightCraft["LightCraft"]
+        PDFCraft["PDFCraft"]
+        PhotoCraft["PhotoCraft"]
+        EffectCraft["EffectCraft"]
+        FilmCraft["FilmCraft"]
+        VectorCraft["VectorCraft"]
+        SoundCraft["SoundCraft"]
+    end
+
+    Launcher -->|Launch routes| Destinations
+    Companion <-->|Requests and results| Mailbox["Enrolled workflow mailbox"]
+    Mailbox <-->|Requests and results| Handoffs
+    Handoffs -->|Guided Image| ImageStudio
+    Handoffs -->|Playback| Music
+    Handoffs -->|Short instrumental generation| SoundCraft
+
+    subgraph Lifecycle["Managed InvokeAI lifecycle boundary"]
+        Owner["Hub ownership and readiness checks"] --> Engine["Hub-owned InvokeAI engine"]
+    end
+    Launcher -->|Managed Image Studio route| Owner
+    Engine -->|Editor readiness| ImageStudio
+```
+
+The lifecycle boundary covers the managed engine session: ownership, readiness, idle shutdown, and refusal for busy or unrelated sessions. It does not imply ownership of every standalone InvokeAI process.[^nov-original]
+
+## Image Studio and the recovery sequence
+
+Earlier launch experiments left background instances, made shutdown unreliable, or let BubbleGum's loading animation fall behind other windows. I accepted the stock two-step InvokeAI path temporarily so the Everyday lineage had a usable route while Astra recovered one-click launch in the Original Hub. The rollback build and the newer layouts had separate acceptance criteria.
+
+On November 24, the Original recovery identified a previous-boot engine still marked ready in its ownership records. The old process exit could no longer be certified. The recovery kept that history intact and enrolled a new lifecycle record after checking the boot boundary. On the installed **Original 0E65** with InvokeAI 6.14.4, live tests recorded a cold start, verified idle shutdown, a second start, and refusal to close either a busy owned engine or a separate standalone engine. I kept Original as an independent fallback.[^nov-original]
+
+By November 29, a Studio test on **84FE** advanced from one click through BubbleGum, TV static, and the Waterfront loop, then brought the dedicated editor back to the foreground without a second Open. A separate warm run brought the editor forward in 12.9 seconds. The single measured cold run brought it forward at 90.1 seconds, with the engine ready at 80.2 seconds. The cold run did not exercise switching away during startup. Those observations gave me a way to judge both the visual handoff and the time spent waiting on the actual service.[^nov-release]
+
+## Craft integrations and acceptance
+
+These results come from the build-specific workflow receipts and release record. Earlier workflow passes are carried forward evidence; they were not all rerun on **CFFD/98E9**.[^nov-workflows][^nov-release]
+
+| Workflow | Observed result | Build and test scope |
+| --- | --- | --- |
+| Companion → Guided Image | A plain-English request for a blue ceramic cup became an editable brief. After exact approval, one SDXL job produced a 768 × 1344 PNG. The file matched the job receipt and was displayed in the originating chat. | Studio, **8500/A8B4**, November 28 |
+| Companion → Music | The real player played the selected track, held its position while paused, and resumed from that position. A fresh browser window required an initial local interaction. | Studio, **8500/A8B4**, November 28 |
+| Companion → SoundCraft | A separately approved retry produced *Midnight Melody*, a 30-second stereo instrumental. The result returned to the original chat and I confirmed audible playback. A later *Harbor Lights* run exercised cancellation during generation. | Studio, generation and playback on **5038/814A**, November 28. Cancellation on **2AB3/98E9**, November 29. |
+| Guided Image reference and cancellation | Both layouts previewed an existing PNG, reopened it from independently saved drafts, and retained it when an alternate selection was canceled. A separate running image job reached canceled before the idle engine was shut down. | Picker on **84FE**, both layouts. Active job cancellation and shutdown on **C4B1**, Studio. November 29. |
+| Companion Everyday Manual | Classic and Studio each opened the installed manual and displayed all 12 paragraphs, matching the staged text. | **CFFD/98E9**, November 29. All 14 guides were exercised in staging. |
+
+The handoff records document 12 routes and the fixed gauges in the Hub lineage. The owner test notes also record launch checks for DakiCraft, PDFCraft, LightCraft, and Music during development. Those observations cover opening the apps. Acceptance of every Craft's internal functions and all 12 installers would require additional records.
+
+## Release decision
+
+On November 29 I approved **Everyday Hub CFFD** with **Companion 98E9** for daily use after the installed manual passed in both layouts. Software installation and Companion enrollment had separate readbacks. All 39 mailbox records and both saved Guided Image drafts matched their preflight hashes. The rehearsed rollback for the CFFD update restores **84FE/98E9**. **Original 0E65** was retained as a separate fallback.[^nov-release]
+
+A separate installed update, **A49E/98E9**, was approved and verified on November 30. That later update is outside the November 19–29 development account and does not change which builds supplied the earlier workflow evidence.[^nov-followup]
+
+The workflow table records where each run happened and what it demonstrated. Longer SoundCraft songs remained deferred, and the 30-second result establishes the instrumental path. Guided Image supported reference selection for drafting. Qwen Edit rendering remained blocked, additional render profiles were deferred, and Companion-driven photo editing was outside scope.
+
+## When delegated AI project management failed
+
+I set up Overnight and Outpost operating modes to let Que coordinate bounded development while I was asleep or away. Outpost called for hourly reports, prompt escalation, and approval tied to consequential live actions. I expected to come back to an identifiable build, a result I could verify, and a clear decision if work had reached a gate.[^nov-coordination]
+
+In my retrospective I recorded overnight work that repeatedly went unfinished, interruptions on DesignCraft and LightCraft, confusion about which build or result was current, and repeated tests that still left the release question open. I also had to straighten out when I was needed for approval and whether the work was prepared for that approval. I found myself issuing assignments again and doing more of the integration follow-through myself. VM testing stalled, so the decisive checks moved to the Windows workstation I actually used. By consolidation, I was also dealing with dozens of builds and limited disk space. From my side, the coordination system created additional management overhead instead of reducing it: I was managing the coordinator as well as the product work.[^nov-retrospective]
+
+I took back responsibility for scope, priorities, and acceptance. Astra had final technical judgment within that scope. I made the Original lifecycle repair the first assignment, kept Classic/Studio work separate, and required the handoff to identify the exact baseline, what had been tested, and how to roll back. Live changes needed my approval for the identified action. For Image Studio, acceptance meant seeing the editor open, confirming the right engine and idle shutdown, and checking refusal on busy or unrelated sessions. That gave the team a clear point to stop and gave me a build I could choose to keep.[^nov-coordination]
+
+The handoff and release records establish those decisions and the observed recovery. My account describes how the coordination operated from my side. Que acknowledged in its November 25 closeout that it had sent me to the wrong launcher and to a staging executable that could not run from its folder, and had reported VM or offline results when I needed evidence from the installed Hub. Those are documented coordination failures. The available record leaves the assignment-level causes of individual technical regressions unresolved; it does not establish that Que caused each regression.[^nov-closeout]
+
+The separate [AI Engineering Governance & Product Recovery case study](project_09_ai_engineering_governance.md) examines the management experiment and evidence standards in more detail.
+
+## October companion architecture and verification
 
 ```mermaid
 flowchart TD
@@ -40,7 +138,7 @@ flowchart TD
 
 ```
 
-Model routing chooses a service; it does not grant tool authority. The separate tool branch shows Gateway-controlled workflows. Image generation and some provider-backed operations have separate controls and do not all pass through that Gateway. Context policy constrains provider routing; Private context blocks cloud requests. Newer attachment-disclosure work is tracked separately by checkpoint.
+The diagram shows the October Windows Forms architecture. Tool authority is evaluated separately from inference routing. The Gateway controls the browser and Codex branches shown here. Image generation and some provider-backed operations have their own controls. Private context blocks cloud requests. Attachment-disclosure changes are tracked by checkpoint.
 
 <details>
 <summary><strong>Technical components</strong></summary>
@@ -126,14 +224,36 @@ These dates identify observed checkpoints using the source records’ timestamps
 
 </details>
 
-## Verification and current limits
+### October verification and candidate limits
 
 Historical runtime logs and the September baseline establish working companion behavior and implemented integrations. Later targeted checks cover newer development separately.
 
-The latest candidate's full validation and attended acceptance are not claimed complete. Wardrobe favorites, attachment repairs, and newer speech/privacy changes belong to their specific candidate. The Job Queue is deliberately non-executing. General autonomous orchestration, an operational AgentSupervisor, and Blender/Higgsfield execution are not established features.
+The October candidate's full validation and attended acceptance are not claimed complete. Wardrobe favorites, attachment repairs, and newer speech/privacy changes belong to their specific candidate. The Job Queue is deliberately non-executing. General autonomous orchestration, an operational AgentSupervisor, and Blender/Higgsfield execution are not established features.
 
-The current Claude adapter is mocked and unconfigured; no live Claude-provider operation is claimed.
+The October Claude adapter was mocked and unconfigured; no live Claude-provider operation is claimed.
 
-## Contribution
+## Evidence basis
 
-My role combines product definition, interaction decisions, prioritization, and hands-on review of actual behavior. AI-assisted coding supported implementation and testing.
+The October sources include historical runtime records, the September source inspection, and the October candidate audit. November evidence comes from the pre-sprint Hub requirements, the Original recovery audit, workflow receipts, and the Everyday release decision. The November results describe a personal Windows release on one workstation and the specific builds and layouts exercised.
+
+The November citations identify private records cataloged in the reviewed evidence summary. The underlying receipts and conversations are not included in this public case study. This portfolio update uses that completed review and does not claim a new application audit or fresh execution of the workflows.
+
+## Engineering and product leadership lessons
+
+The November development cycle fundamentally changed my approach to AI-assisted engineering.
+
+Delegating implementation and delegating accountability are different decisions. Specialized agents can provide substantial technical capability, but integration, prioritization, and release acceptance require clear ownership.
+
+I learned to evaluate development progress through identifiable builds, observable workflow results, application lifecycle behavior, data preservation, and rollback readiness rather than task completion reports alone.
+
+By reclaiming direct project management, establishing bounded technical authority, and protecting working configurations, I brought the project to an approved personal release.
+
+The experience now informs how I structure AI-assisted development across my other projects.
+
+[^nov-original]: Original Hub recovery audit, November 24, 2026 (Eastern), installed build 0E65. Private record indexed by the reviewed November evidence summary.
+[^nov-workflows]: Companion workflow receipts, November 28–29, 2026: Guided Image and Music on 8500/A8B4; SoundCraft generation and audible playback on 5038/814A; active generation cancellation on 2AB3/98E9. Private records indexed by the reviewed November evidence summary.
+[^nov-release]: Everyday release decision and build-specific receipts, November 29, 2026: 84FE lifecycle and reference selection; C4B1 image cancellation; CFFD/98E9 enrollment, preservation, manual acceptance, and release approval. Private records indexed by the reviewed November evidence summary.
+[^nov-followup]: November 30 installed-update live evidence, A49E/98E9. Private record indexed by the reviewed November evidence summary; outside the November 19–29 comparison.
+[^nov-coordination]: Outpost operating specification, November 20, 2026, and Astra assignment/handoff, November 24, 2026. Private records establish intended coordination and the restructured authority, as cataloged in the reviewed November evidence summary.
+[^nov-retrospective]: Kristian McKillip, November 24–25, 2026 retrospective, retained summary. Owner account of unfinished work, repeated tests, approval friction, and build proliferation; not a complete assignment or storage inventory.
+[^nov-closeout]: Que, November 25, 2026 closeout, as cataloged in the reviewed November evidence summary. Acknowledges specific coordination and verification-context failures; does not assign causes to every technical regression.
